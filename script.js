@@ -1,741 +1,1024 @@
-(() => {
-    'use strict';
+/*
+  Aditi & Omkar — Premium Engagement Invitation
+  script.js — dependency-free interactions
 
-    const CONFIG = {
-        VALID_TOKEN: '[DAVET_KODU]',
-        EVENT_DATE: new Date('[AY GÜN, YIL SS:DD:SN]').getTime(),
-        HOLD_DURATION: 2000,
-        SCRATCH_THRESHOLD: 0.45,
-        EVENT_TITLE: '[İSİM_1] & [İSİM_2] Nişan Töreni',
-        EVENT_LOCATION: '[MEKAN_ADI], [MEKAN_ADRESİ], [MEKAN_ŞEHİR]',
-        EVENT_DESCRIPTION: '[İSİM_1] & [İSİM_2]\'ın nişan törenine davetlisiniz.',
-        EVENT_DATE_ISO: '[YYYYAAGGTSSMM]',
-        EVENT_DATE_END_ISO: '[YYYYAAGGTSSMM_BİTİŞ]'
+  No GSAP, no external JS. Everything here works offline and cannot fail
+  because a CDN script failed to load.
+*/
+
+(function () {
+  'use strict';
+
+  /* ------------------------------------------------------------------ *
+   * 1. CONFIG
+   * ------------------------------------------------------------------ */
+  var CFG = window.CONFIG || {};
+
+  var brideName      = CFG.brideName      || 'Aditi Rajput';
+  var groomName      = CFG.groomName      || 'Omkar Shinde';
+  var brideFirst     = CFG.brideFirstName || brideName.split(' ')[0];
+  var groomFirst     = CFG.groomFirstName || groomName.split(' ')[0];
+  var brideFamily    = CFG.brideFamily    || 'Rajput Family';
+  var groomFamily    = CFG.groomFamily    || 'Shinde Family';
+  var eventDate      = CFG.engagementDate instanceof Date ? CFG.engagementDate : new Date('2026-12-14T12:00:00+05:30');
+  var venueName      = CFG.venueName      || 'Shreyash Banquets';
+  var venueAddress   = CFG.venueAddress   || 'Pune, Maharashtra';
+  var mapsUrl        = CFG.googleMapsUrl  || '#';
+  var musicPath      = CFG.musicPath      || '';
+  var shareMessage   = CFG.shareMessage   || ('You are warmly invited to the engagement of ' + brideName + ' & ' + groomName + '.');
+
+  var DAY_NAMES   = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June',
+                     'July', 'August', 'September', 'October', 'November', 'December'];
+
+  var TOTAL_SCENES = 10;
+
+  /* ------------------------------------------------------------------ *
+   * 2. STATE
+   * ------------------------------------------------------------------ */
+  var currentScene = 0;
+  var opened = false;
+  var transitionLock = false;
+  var toastTimer = null;
+
+  /* ------------------------------------------------------------------ *
+   * 3. DOM
+   * ------------------------------------------------------------------ */
+  var $  = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+
+  var gatekeeper  = $('#gatekeeper');
+  var app         = $('#app');
+  var enterBtn    = $('#enterBtn');
+  var sceneEls    = $$('.scene');
+  var prevBtn     = $('#prevBtn');
+  var nextBtn     = $('#nextBtn');
+  var navDots     = $('#navDots');
+  var navCount    = $('#navCount');
+  var viewport    = $('#sceneViewport');
+
+  var envelope    = $('#envelope');
+  var waxSeal     = $('#waxSeal');
+  var envHint     = $('#envelopeHint');
+
+  var scratchCanvas   = $('#scratchCanvas');
+  var scratchContainer = $('#scratchContainer');
+  var scratchProgress = $('#scratchProgress');
+
+  var cdDays = $('#cd-days');
+  var cdHours = $('#cd-hours');
+  var cdMins = $('#cd-mins');
+  var cdSecs = $('#cd-secs');
+  var countdownStatus = $('#countdownStatus');
+
+  var musicToggle  = $('#musicToggle');
+  var musicToggleCtrl = $('#musicToggleCtrl');
+  var volumeSlider = $('#volumeSlider');
+  var musicStatus  = $('#musicStatus');
+
+  var shareModal  = $('#shareModal');
+  var shareBtn    = $('#shareBtn');
+  var shareBtnCtrl = $('#shareBtnCtrl');
+  var shareClose  = $('#shareClose');
+  var shareWhatsapp = $('#shareWhatsapp');
+  var shareCopy   = $('#shareCopy');
+  var shareCopyLabel = $('#shareCopyLabel');
+  var toastEl     = $('#toast');
+  var calendarBtn = $('#calendarBtn');
+  var mapsLink    = $('#mapsLink');
+  var replayBtn   = $('#replayBtn');
+
+  var lightbox      = $('#galleryLightbox');
+  var lightboxImg   = $('#lightboxImg');
+  var lightboxCap   = $('#lightboxCap');
+  var lightboxClose = $('#lightboxClose');
+
+  /* ------------------------------------------------------------------ *
+   * 4. HELPERS
+   * ------------------------------------------------------------------ */
+  function setText(el, value) {
+    if (el && value != null) el.textContent = value;
+  }
+
+  function showToast(message) {
+    if (!toastEl) return;
+    toastEl.textContent = message;
+    toastEl.classList.add('is-visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      toastEl.classList.remove('is-visible');
+    }, 2400);
+  }
+
+  function pad(n, len) {
+    var s = String(Math.max(0, n));
+    while (s.length < (len || 2)) s = '0' + s;
+    return s;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 5. POPULATE CONTENT FROM CONFIG
+   * ------------------------------------------------------------------ */
+  function populateContent() {
+    var dayName = DAY_NAMES[eventDate.getDay()];
+    var dayNum  = eventDate.getDate();
+    var month   = MONTH_NAMES[eventDate.getMonth()];
+    var year    = eventDate.getFullYear();
+    var dateLabel = dayNum + ' ' + month + ' ' + year;
+
+    // Families
+    setText($('#brideFamilyName'), brideFamily);
+    setText($('#groomFamilyName'), groomFamily);
+    setText($('#finalBrideFamily'), brideFamily);
+    setText($('#finalGroomFamily'), groomFamily);
+    setText($('#finalNames'), brideFirst + ' & ' + groomFirst);
+
+    // Envelope card
+    var envNames = $('.env-card-names');
+    if (envNames) envNames.innerHTML = brideFirst + '<br><span>&amp;</span><br>' + groomFirst;
+
+    // Event details
+    setText($('#eventDate'), dateLabel);
+    setText($('#eventDay'), dayName);
+    setText($('#eventTime'), CFG.engagementTime || '12:00 PM IST');
+    setText($('#eventVenue'), venueName);
+    setText($('#eventAddress'), venueAddress);
+
+    // Scratch reveal
+    setText($('#revealDay'), pad(dayNum));
+    setText($('#revealMonth'), month + ' ' + year);
+    setText($('#revealTime'), CFG.engagementTime || '12:00 PM IST');
+
+    // Countdown caption
+    setText(countdownStatus, dayName + ', ' + dateLabel + ' \u00B7 ' + (CFG.engagementTime || '12:00 PM IST'));
+
+    // Maps
+    if (mapsLink) {
+      mapsLink.href = mapsUrl;
+      if (mapsUrl === '#') {
+        mapsLink.setAttribute('aria-disabled', 'true');
+      }
+    }
+
+    // WhatsApp share link
+    if (shareWhatsapp) {
+      var text = shareMessage + ' ' + window.location.href;
+      shareWhatsapp.href = 'https://wa.me/?text=' + encodeURIComponent(text);
+    }
+
+    // Document title
+    document.title = brideFirst + ' & ' + groomFirst + ' \u00B7 Engagement Invitation';
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 6. AMBIENT DECORATION (petals + sparks)
+   * ------------------------------------------------------------------ */
+  function makePetals(container, count) {
+    if (!container) return;
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < count; i++) {
+      var p = document.createElement('span');
+      p.className = 'petal';
+      var size = 6 + Math.random() * 9;
+      p.style.left = (Math.random() * 100) + '%';
+      p.style.width = size + 'px';
+      p.style.height = size * 0.85 + 'px';
+      p.style.animationDuration = (9 + Math.random() * 9).toFixed(2) + 's';
+      p.style.animationDelay = (-(Math.random() * 14)).toFixed(2) + 's';
+      p.style.setProperty('--drift', (Math.random() * 90 - 45).toFixed(0) + 'px');
+      p.style.opacity = (0.55 + Math.random() * 0.4).toFixed(2);
+      frag.appendChild(p);
+    }
+    container.appendChild(frag);
+  }
+
+  function makeSparks(container, count) {
+    if (!container) return;
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < count; i++) {
+      var s = document.createElement('span');
+      s.className = 'spark';
+      s.style.left = (Math.random() * 100) + '%';
+      s.style.top = (Math.random() * 100) + '%';
+      s.style.animationDelay = (Math.random() * 5).toFixed(2) + 's';
+      s.style.animationDuration = (3.4 + Math.random() * 3.4).toFixed(2) + 's';
+      frag.appendChild(s);
+    }
+    container.appendChild(frag);
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 7. SCENE NAVIGATION
+   * ------------------------------------------------------------------ */
+  function buildNav() {
+    if (!navDots) return;
+    for (var i = 1; i <= TOTAL_SCENES; i++) {
+      var dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'nav-dot';
+      dot.setAttribute('role', 'tab');
+      dot.setAttribute('aria-label', 'Go to scene ' + i);
+      dot.setAttribute('data-scene', String(i));
+      navDots.appendChild(dot);
+    }
+    navDots.addEventListener('click', function (e) {
+      var target = e.target.closest('.nav-dot');
+      if (target) showScene(parseInt(target.getAttribute('data-scene'), 10));
+    });
+  }
+
+  function updateNav() {
+    if (navDots) {
+      $$('.nav-dot', navDots).forEach(function (dot) {
+        var n = parseInt(dot.getAttribute('data-scene'), 10);
+        var active = n === currentScene;
+        dot.classList.toggle('is-active', active);
+        dot.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+    }
+    if (navCount) navCount.textContent = pad(currentScene) + ' / ' + pad(TOTAL_SCENES);
+    if (prevBtn) prevBtn.disabled = currentScene <= 1;
+    if (nextBtn) nextBtn.disabled = currentScene >= TOTAL_SCENES;
+  }
+
+  function showScene(n) {
+    n = parseInt(n, 10);
+    if (!n || n < 1 || n > TOTAL_SCENES) return;
+    if (transitionLock) return;
+    if (n === currentScene) { updateNav(); return; }
+
+    transitionLock = true;
+    currentScene = n;
+
+    sceneEls.forEach(function (scene) {
+      var num = parseInt(scene.getAttribute('data-scene'), 10);
+      var active = num === n;
+      scene.classList.toggle('is-active', active);
+      scene.setAttribute('aria-hidden', active ? 'false' : 'true');
+      if (active) {
+        scene.scrollTop = 0;
+        // Re-trigger entrance animations when a scene is revisited.
+        $$('.anim', scene).forEach(function (el) {
+          el.style.animation = 'none';
+          // force reflow so the animation can restart
+          void el.offsetWidth;
+          el.style.animation = '';
+        });
+      }
+    });
+
+    updateNav();
+    runSceneHook(n);
+
+    window.setTimeout(function () { transitionLock = false; }, 520);
+  }
+
+  function runSceneHook(n) {
+    if (n === 3) {
+      // Auto-open the envelope a moment after entering.
+      if (envelope) {
+        window.setTimeout(function () {
+          if (currentScene === 3) openEnvelope();
+        }, 850);
+      }
+    }
+    if (n === 6) {
+      window.setTimeout(initScratch, 80);
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 8. OPENING FLOW
+   * ------------------------------------------------------------------ */
+  function openInvitation() {
+    if (opened) return;
+    opened = true;
+
+    document.body.classList.remove('is-locked');
+
+    if (gatekeeper) gatekeeper.classList.add('is-leaving');
+    if (app) {
+      app.classList.add('is-visible');
+      app.setAttribute('aria-hidden', 'false');
+    }
+
+    window.setTimeout(function () {
+      if (gatekeeper) gatekeeper.style.display = 'none';
+    }, 1000);
+
+    currentScene = 0;
+    showScene(1);
+
+    // Ambient petals inside the app, generated once.
+    if (!app.dataset.petalsReady) {
+      makePetals($('#appPetals'), 14);
+      app.dataset.petalsReady = '1';
+    }
+  }
+
+  function replay() {
+    if (app) {
+      app.classList.remove('is-visible');
+      app.setAttribute('aria-hidden', 'true');
+    }
+    if (gatekeeper) {
+      gatekeeper.style.display = '';
+      void gatekeeper.offsetWidth;
+      gatekeeper.classList.remove('is-leaving');
+    }
+    document.body.classList.add('is-locked');
+
+    if (envelope) envelope.classList.remove('is-open');
+    if (envHint) envHint.textContent = 'Tap the seal to open';
+
+    // Give the scratch card a fresh foil surface for a replay.
+    if (scratchCanvas && scratchContainer) {
+      scratch.done = false;
+      scratchCanvas.classList.remove('is-done');
+      sizeScratchCanvas();
+      setText(scratchProgress, '0% revealed');
+    }
+
+    opened = false;
+    currentScene = 0;
+    updateNav();
+    window.scrollTo(0, 0);
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 9. ENVELOPE
+   * ------------------------------------------------------------------ */
+  function openEnvelope() {
+    if (!envelope) return;
+    envelope.classList.add('is-open');
+    if (envHint) envHint.textContent = 'With love, Aditi & Omkar';
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 10. COUNTDOWN
+   * ------------------------------------------------------------------ */
+  var countdownTimer = null;
+
+  function tickCountdown() {
+    var diff = eventDate.getTime() - Date.now();
+
+    if (diff <= 0) {
+      setText(cdDays, '000');
+      setText(cdHours, '00');
+      setText(cdMins, '00');
+      setText(cdSecs, '00');
+      setText(countdownStatus, 'The celebration has begun \u2014 thank you for being part of it.');
+      if (countdownTimer) clearInterval(countdownTimer);
+      return;
+    }
+
+    var sec = Math.floor(diff / 1000);
+    var days = Math.floor(sec / 86400);
+    var hours = Math.floor((sec % 86400) / 3600);
+    var mins = Math.floor((sec % 3600) / 60);
+    var secs = sec % 60;
+
+    setText(cdDays, pad(days, 3));
+    setText(cdHours, pad(hours));
+    setText(cdMins, pad(mins));
+    setText(cdSecs, pad(secs));
+  }
+
+  function startCountdown() {
+    tickCountdown();
+    if (countdownTimer) clearInterval(countdownTimer);
+    countdownTimer = setInterval(tickCountdown, 1000);
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 11. SCRATCH CARD
+   * ------------------------------------------------------------------ */
+  var scratch = {
+    ready: false,
+    ctx: null,
+    drawing: false,
+    done: false,
+    lastCheck: 0,
+    dpr: 1
+  };
+
+  function sizeScratchCanvas() {
+    if (!scratchCanvas || !scratchContainer) return false;
+
+    var w = scratchContainer.clientWidth;
+    var h = scratchContainer.clientHeight;
+    if (!w || !h) return false;
+
+    scratch.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    scratchCanvas.width = Math.round(w * scratch.dpr);
+    scratchCanvas.height = Math.round(h * scratch.dpr);
+    scratchCanvas.style.width = w + 'px';
+    scratchCanvas.style.height = h + 'px';
+
+    var ctx = scratchCanvas.getContext('2d');
+    if (!ctx) return false;
+
+    ctx.setTransform(scratch.dpr, 0, 0, scratch.dpr, 0, 0);
+    scratch.ctx = ctx;
+
+    // Deep ruby foil surface
+    var grad = ctx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, '#a32338');
+    grad.addColorStop(0.3, '#8d1526');
+    grad.addColorStop(0.55, '#790f20');
+    grad.addColorStop(0.8, '#570d1a');
+    grad.addColorStop(1, '#6b0e1c');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Warm sparkle speckle
+    ctx.fillStyle = 'rgba(255, 241, 220, 0.22)';
+    for (var i = 0; i < 90; i++) {
+      ctx.fillRect(Math.random() * w, Math.random() * h, 1.6, 1.6);
+    }
+    ctx.fillStyle = 'rgba(60, 5, 14, 0.22)';
+    for (var j = 0; j < 60; j++) {
+      ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+    }
+
+    // Antique-gold ornamental double border
+    ctx.strokeStyle = 'rgba(198, 161, 91, 0.95)';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(8.5, 8.5, w - 17, h - 17);
+    ctx.strokeStyle = 'rgba(255, 246, 225, 0.55)';
+    ctx.lineWidth = 0.8;
+    ctx.strokeRect(13.5, 13.5, w - 27, h - 27);
+
+    // Corner flourishes on the gold border
+    var corners = [[16, 16, 1, 1], [w - 16, 16, -1, 1], [16, h - 16, 1, -1], [w - 16, h - 16, -1, -1]];
+    ctx.strokeStyle = 'rgba(168, 129, 63, 0.85)';
+    ctx.lineWidth = 1.2;
+    corners.forEach(function (c) {
+      ctx.beginPath();
+      ctx.moveTo(c[0], c[1] + 9 * c[3]);
+      ctx.lineTo(c[0], c[1]);
+      ctx.lineTo(c[0] + 9 * c[2], c[1]);
+      ctx.stroke();
+    });
+
+    // Instruction text
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    ctx.fillStyle = 'rgba(255, 250, 240, 0.94)';
+    ctx.font = '600 ' + Math.max(11, Math.min(15, w * 0.042)) + 'px Montserrat, sans-serif';
+    ctx.fillText('S C R A T C H', w / 2, h / 2 - 12);
+
+    ctx.fillStyle = 'rgba(246, 232, 195, 0.95)';
+    ctx.font = 'italic ' + Math.max(11, Math.min(16, w * 0.045)) + 'px "Cormorant Garamond", serif';
+    ctx.fillText('to reveal the date', w / 2, h / 2 + 14);
+
+    scratch.done = false;
+    scratchCanvas.classList.remove('is-done');
+    scratch.ready = true;
+    return true;
+  }
+
+  function initScratch() {
+    if (!scratchCanvas || !scratchContainer) return;
+
+    var ok = sizeScratchCanvas();
+    if (!ok) return;
+
+    if (!scratch.bound) {
+      scratch.bound = true;
+      bindScratchEvents();
+      window.addEventListener('resize', function () {
+        if (!scratch.done) sizeScratchCanvas();
+      });
+    }
+    setText(scratchProgress, '0% revealed');
+  }
+
+  function scratchPoint(e) {
+    var rect = scratchCanvas.getBoundingClientRect();
+    return {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top
+    };
+  }
+
+  function scratchAt(e) {
+    if (!scratch.drawing || scratch.done || !scratch.ctx) return;
+    var p = scratchPoint(e);
+    var ctx = scratch.ctx;
+
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+
+    checkProgress();
+  }
+
+  function checkProgress(force) {
+    var now = Date.now();
+    if (!force && now - scratch.lastCheck < 160) return;
+    scratch.lastCheck = now;
+
+    var ctx = scratch.ctx;
+    if (!ctx) return;
+
+    var data;
+    try {
+      data = ctx.getImageData(0, 0, scratchCanvas.width, scratchCanvas.height).data;
+    } catch (err) {
+      return;
+    }
+
+    var cleared = 0;
+    var sampled = 0;
+    for (var i = 3; i < data.length; i += 64) {
+      if (data[i] < 48) cleared++;
+      sampled++;
+    }
+
+    var pct = sampled ? Math.round((cleared / sampled) * 100) : 0;
+    setText(scratchProgress, pct + '% revealed');
+
+    if (pct >= 45 && !scratch.done) {
+      scratch.done = true;
+      scratchCanvas.classList.add('is-done');
+      setText(scratchProgress, 'Date revealed');
+    }
+  }
+
+  function bindScratchEvents() {
+    var onDown = function (e) {
+      if (scratch.done) return;
+      scratch.drawing = true;
+      if (scratchCanvas.setPointerCapture && e.pointerId != null) {
+        try { scratchCanvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      }
+      scratchAt(e);
+    };
+    var onMove = function (e) {
+      if (!scratch.drawing) return;
+      if (e.cancelable) e.preventDefault();
+      scratchAt(e);
+    };
+    var onUp = function () {
+      scratch.drawing = false;
+      checkProgress(true);
     };
 
-    const params = new URLSearchParams(window.location.search);
-    const token = params.get('davetiye');
-    const isMasaPage = params.get('masa') === 'qr';
+    scratchCanvas.addEventListener('pointerdown', onDown);
+    scratchCanvas.addEventListener('pointermove', onMove);
+    scratchCanvas.addEventListener('pointerup', onUp);
+    scratchCanvas.addEventListener('pointercancel', onUp);
+    scratchCanvas.addEventListener('pointerleave', function () {
+      if (scratch.drawing) {
+        scratch.drawing = false;
+        checkProgress(true);
+      }
+    });
+  }
 
-    // 1. MASA SAYFASI
-    if (isMasaPage) {
-        document.getElementById('gatekeeper').style.display = 'none';
-        document.getElementById('app').style.display = 'none';
-        document.getElementById('masaApp').style.display = 'flex';
-        document.body.classList.remove('locked-scroll');
+  /* ------------------------------------------------------------------ *
+   * 12. MUSIC
+   * ------------------------------------------------------------------ */
+  var audio = {
+    ctx: null,
+    master: null,
+    nodes: [],
+    timer: null,
+    playing: false,
+    volume: 0.35,
+    mode: 'synth',
+    el: null
+  };
+
+  function buildSynth() {
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return false;
+
+    audio.ctx = new Ctx();
+    audio.master = audio.ctx.createGain();
+    audio.master.gain.value = 0;
+
+    var filter = audio.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 1500;
+    filter.Q.value = 0.4;
+
+    audio.master.connect(filter);
+    filter.connect(audio.ctx.destination);
+
+    // Soft, warm drone built from a C-major-ish pad.
+    var voices = [
+      { f: 130.81, type: 'sine',     g: 0.22 },
+      { f: 196.00, type: 'sine',     g: 0.15 },
+      { f: 261.63, type: 'sine',     g: 0.13 },
+      { f: 329.63, type: 'triangle', g: 0.055 },
+      { f: 392.00, type: 'sine',     g: 0.045 }
+    ];
+
+    voices.forEach(function (v, i) {
+      var osc = audio.ctx.createOscillator();
+      var gain = audio.ctx.createGain();
+
+      osc.type = v.type;
+      osc.frequency.value = v.f;
+      osc.detune.value = i % 2 === 0 ? -4 : 4;
+      gain.gain.value = v.g;
+
+      osc.connect(gain);
+      gain.connect(audio.master);
+      osc.start();
+
+      audio.nodes.push(osc);
+    });
+
+    // Slow tremolo for a living, breathing feel.
+    var lfo = audio.ctx.createOscillator();
+    var lfoGain = audio.ctx.createGain();
+    lfo.frequency.value = 0.09;
+    lfoGain.gain.value = 0.012;
+    lfo.connect(lfoGain);
+    lfoGain.connect(audio.master.gain);
+    lfo.start();
+    audio.nodes.push(lfo);
+
+    // Occasional gentle bell.
+    audio.timer = setInterval(playBell, 6500);
+    return true;
+  }
+
+  function playBell() {
+    if (!audio.ctx || !audio.playing) return;
+    var ctx = audio.ctx;
+    var now = ctx.currentTime;
+    var freq = [523.25, 587.33, 659.25, 783.99][Math.floor(Math.random() * 4)];
+
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.045, now + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 3.2);
+
+    osc.connect(gain);
+    gain.connect(audio.master);
+    osc.start(now);
+    osc.stop(now + 3.4);
+  }
+
+  function syncMusicUi() {
+    var on = audio.playing;
+    [musicToggle, musicToggleCtrl].forEach(function (btn) {
+      if (!btn) return;
+      btn.classList.toggle('is-playing', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.setAttribute('aria-label', on ? 'Pause music' : 'Play music');
+    });
+    setText(musicStatus, on ? 'Now playing' : 'Tap to play');
+  }
+
+  function setVolume(v) {
+    audio.volume = Math.max(0, Math.min(1, v));
+    if (audio.el) audio.el.volume = audio.volume;
+    if (audio.master && audio.ctx) {
+      audio.master.gain.setTargetAtTime(audio.volume * 0.9, audio.ctx.currentTime, 0.15);
+    }
+  }
+
+  function playMusic() {
+    if (audio.playing) return;
+
+    if (musicPath && !audio.el) {
+      audio.el = new Audio(musicPath);
+      audio.el.loop = true;
+      audio.el.volume = audio.volume;
+      audio.mode = 'file';
+    }
+
+    if (audio.mode === 'file' && audio.el) {
+      var p = audio.el.play();
+      if (p && typeof p.then === 'function') {
+        p.then(function () {
+          audio.playing = true;
+          syncMusicUi();
+        }).catch(function () {
+          audio.mode = 'synth';
+          audio.el = null;
+          playMusic();
+        });
         return;
+      }
     }
 
-    const isValidToken = token === CONFIG.VALID_TOKEN;
-
-    document.addEventListener('DOMContentLoaded', initGatekeeper);
-
-    // ═════════════════════════════════════════════════════════════════════════
-    //  GATEKEEPER
-    // ═════════════════════════════════════════════════════════════════════════
-
-    function initGatekeeper() {
-        const gatekeeper = document.getElementById('gatekeeper');
-        const enterBtn = document.getElementById('enterBtn');
-        const app = document.getElementById('app');
-
-        if (!enterBtn) return;
-
-        const triggerEnter = () => {
-            if (!isValidToken) {
-                gsap.fromTo(enterBtn, { x: 0 }, {
-                    x: 0,
-                    keyframes: [
-                        { x: -8, duration: 0.06 },
-                        { x: 8, duration: 0.06 },
-                        { x: -6, duration: 0.06 },
-                        { x: 6, duration: 0.06 },
-                        { x: 0, duration: 0.06 }
-                    ]
-                });
-                return;
-            }
-            openGarden(gatekeeper, app);
-        };
-
-        enterBtn.addEventListener('click', triggerEnter);
-        enterBtn.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                triggerEnter();
-            }
-        });
+    if (!audio.ctx && !buildSynth()) {
+      showToast('Audio is not supported in this browser');
+      return;
     }
 
-    function openGarden(gatekeeper, app) {
-        spawnFallingPetals(40);
+    if (audio.ctx.state === 'suspended') audio.ctx.resume();
 
-        if (window.confetti) {
-            setTimeout(() => {
-                confetti({
-                    particleCount: 80,
-                    spread: 100,
-                    origin: { y: 0.5 },
-                    colors: ['#c9818c', '#e8b8c0', '#d4b87a', '#a8b29c'],
-                    shapes: ['circle'],
-                    gravity: 0.4,
-                    ticks: 200
-                });
-            }, 200);
+    audio.playing = true;
+    setVolume(audio.volume);
+    if (audio.timer === null) audio.timer = setInterval(playBell, 6500);
+    syncMusicUi();
+  }
+
+  function pauseMusic() {
+    if (!audio.playing) return;
+    audio.playing = false;
+
+    if (audio.mode === 'file' && audio.el) {
+      audio.el.pause();
+    } else if (audio.ctx && audio.master) {
+      audio.master.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.12);
+    }
+    syncMusicUi();
+  }
+
+  function toggleMusic() {
+    if (audio.playing) pauseMusic();
+    else playMusic();
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 13. SHARE / COPY / CALENDAR
+   * ------------------------------------------------------------------ */
+  function openShareModal() {
+    if (!shareModal) return;
+    shareModal.hidden = false;
+    // Force a reflow so the transition runs without depending on rAF
+    // (rAF is throttled when the tab/window is not visible).
+    void shareModal.offsetWidth;
+    shareModal.classList.add('is-open');
+    var closeBtn = $('#shareClose');
+    if (closeBtn) closeBtn.focus({ preventScroll: true });
+  }
+
+  function closeShareModal() {
+    if (!shareModal) return;
+    shareModal.classList.remove('is-open');
+    window.setTimeout(function () {
+      shareModal.hidden = true;
+    }, 340);
+  }
+
+  function openLightbox(src, caption) {
+    if (!lightbox || !lightboxImg || !src) return;
+    lightboxImg.src = src;
+    lightboxImg.alt = caption || 'Venue photograph';
+    setText(lightboxCap, caption || '');
+    lightbox.hidden = false;
+    void lightbox.offsetWidth;
+    lightbox.classList.add('is-open');
+    if (lightboxClose) lightboxClose.focus({ preventScroll: true });
+  }
+
+  function closeLightbox() {
+    if (!lightbox || lightbox.hidden) return;
+    lightbox.classList.remove('is-open');
+    window.setTimeout(function () {
+      lightbox.hidden = true;
+      lightboxImg.src = '';
+    }, 320);
+  }
+
+  function copyLink() {
+    var url = window.location.href;
+
+    function done() {
+      setText(shareCopyLabel, 'Copied!');
+      showToast('Invitation link copied');
+      window.setTimeout(function () {
+        setText(shareCopyLabel, 'Copy Link');
+      }, 2200);
+    }
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(done).catch(fallback);
+    } else {
+      fallback();
+    }
+
+    function fallback() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = url;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        done();
+      } catch (err) {
+        showToast('Copy failed — please copy the address bar');
+      }
+    }
+  }
+
+  function icsStamp(d) {
+    return d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  }
+
+  function addToCalendar() {
+    var start = new Date(eventDate.getTime());
+    var end = new Date(eventDate.getTime() + 3 * 60 * 60 * 1000);
+
+    var lines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Aditi and Omkar//Engagement Invitation//EN',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH',
+      'BEGIN:VEVENT',
+      'UID:' + Date.now() + '@engagement-invitation',
+      'DTSTAMP:' + icsStamp(new Date()),
+      'DTSTART:' + icsStamp(start),
+      'DTEND:' + icsStamp(end),
+      'SUMMARY:' + brideName + ' & ' + groomName + ' \u2014 Engagement Ceremony',
+      'DESCRIPTION:' + shareMessage.replace(/\n/g, ' '),
+      'LOCATION:' + venueName + ', ' + venueAddress.replace(/\n/g, ' '),
+      'END:VEVENT',
+      'END:VCALENDAR'
+    ];
+
+    var blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'aditi-omkar-engagement.ics';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+
+    showToast('Calendar event downloaded');
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 14. SWIPE NAVIGATION
+   * ------------------------------------------------------------------ */
+  function bindSwipe() {
+    if (!viewport) return;
+
+    var startX = 0;
+    var startY = 0;
+    var tracking = false;
+
+    viewport.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('#scratchCanvas')) return;
+      tracking = true;
+      startX = e.clientX;
+      startY = e.clientY;
+    }, { passive: true });
+
+    viewport.addEventListener('pointerup', function (e) {
+      if (!tracking) return;
+      tracking = false;
+
+      var dx = e.clientX - startX;
+      var dy = e.clientY - startY;
+
+      if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+
+      if (dx < 0) showScene(currentScene + 1);
+      else showScene(currentScene - 1);
+    }, { passive: true });
+
+    viewport.addEventListener('pointercancel', function () { tracking = false; });
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 15. EVENT BINDING
+   * ------------------------------------------------------------------ */
+  function bindEvents() {
+    if (enterBtn) enterBtn.addEventListener('click', openInvitation);
+
+    $$('[data-goto]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        showScene(parseInt(btn.getAttribute('data-goto'), 10));
+      });
+    });
+
+    if (prevBtn) prevBtn.addEventListener('click', function () { showScene(currentScene - 1); });
+    if (nextBtn) nextBtn.addEventListener('click', function () { showScene(currentScene + 1); });
+
+    if (waxSeal) waxSeal.addEventListener('click', openEnvelope);
+    if (envelope) {
+      envelope.addEventListener('click', function (e) {
+        if (e.target.closest('.wax-seal')) return;
+        openEnvelope();
+      });
+    }
+
+    if (musicToggle) musicToggle.addEventListener('click', toggleMusic);
+    if (musicToggleCtrl) musicToggleCtrl.addEventListener('click', toggleMusic);
+
+    if (volumeSlider) {
+      volumeSlider.addEventListener('input', function () {
+        setVolume(parseInt(volumeSlider.value, 10) / 100);
+      });
+    }
+
+    if (shareBtn) shareBtn.addEventListener('click', openShareModal);
+    if (shareBtnCtrl) shareBtnCtrl.addEventListener('click', openShareModal);
+    if (shareClose) shareClose.addEventListener('click', closeShareModal);
+
+    if (shareModal) {
+      shareModal.addEventListener('click', function (e) {
+        if (e.target.hasAttribute('data-close-modal')) closeShareModal();
+      });
+    }
+
+    if (shareCopy) shareCopy.addEventListener('click', copyLink);
+    if (calendarBtn) calendarBtn.addEventListener('click', addToCalendar);
+    if (replayBtn) replayBtn.addEventListener('click', replay);
+
+    // Venue gallery lightbox
+    $$('.gallery-item').forEach(function (item) {
+      item.addEventListener('click', function () {
+        if (item.classList.contains('is-missing')) {
+          showToast('Venue photo coming soon');
+          return;
         }
+        var img = item.querySelector('img');
+        if (!img || !img.src) return;
+        openLightbox(item.getAttribute('data-full') || img.src, item.getAttribute('data-caption'));
+      });
+    });
 
-        gatekeeper.classList.add('open');
-        app.style.display = 'block';
-
-        gsap.to(app, {
-            opacity: 1,
-            duration: 1.4,
-            delay: 1.0,
-            ease: 'power2.out'
-        });
-
-        setTimeout(() => {
-            document.body.classList.remove('locked-scroll');
-        }, 1800);
-
-        setTimeout(() => {
-            gatekeeper.classList.add('fully-open');
-            initInvitationSystem();
-        }, 3000);
+    if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
+    if (lightbox) {
+      lightbox.addEventListener('click', function (e) {
+        if (e.target.hasAttribute('data-close-lightbox') || e.target === lightbox) closeLightbox();
+      });
     }
 
-    function spawnFallingPetals(count) {
-        const container = document.getElementById('fallingPetals');
-        if (!container) return;
-
-        const colors = ['#c9818c', '#e8b8c0', '#fce4e7', '#d4b87a', '#a8b29c'];
-
-        for (let i = 0; i < count; i++) {
-            const petal = document.createElement('div');
-            petal.className = 'petal';
-            petal.style.left = Math.random() * 100 + 'vw';
-            petal.style.background = colors[Math.floor(Math.random() * colors.length)];
-            petal.style.transform = `rotate(${Math.random() * 360}deg)`;
-            petal.style.opacity = (0.5 + Math.random() * 0.4).toString();
-            const size = 8 + Math.random() * 12;
-            petal.style.width = size + 'px';
-            petal.style.height = size + 'px';
-            container.appendChild(petal);
-
-            const duration = 3 + Math.random() * 4;
-            const drift = (Math.random() - 0.5) * 200;
-
-            gsap.to(petal, {
-                y: window.innerHeight + 50,
-                x: drift,
-                rotation: '+=' + (Math.random() * 720 - 360),
-                duration: duration,
-                delay: Math.random() * 1.5,
-                ease: 'sine.in',
-                onComplete: () => petal.remove()
-            });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        if (lightbox && !lightbox.hidden) {
+          closeLightbox();
+          return;
         }
-    }
-
-    // ═════════════════════════════════════════════════════════════════════════
-    //  ANA SİSTEM
-    // ═════════════════════════════════════════════════════════════════════════
-
-    function initInvitationSystem() {
-        if (!window.gsap) return;
-
-        gsap.registerPlugin(ScrollTrigger);
-
-        document.querySelectorAll('[data-reveal]').forEach(elem => {
-            gsap.to(elem, {
-                scrollTrigger: { trigger: elem, start: 'top 85%', toggleActions: 'play none none none' },
-                opacity: 1, y: 0, duration: 1.1, ease: 'power2.out'
-            });
-        });
-
-        initScratchCard();
-        initCountdown();
-        initInvitationUnfold();
-        initHoldButton();
-        initParallaxBackground();
-        initMusicControl();
-        initShareControl();
-        initCalendarBtn();
-        initGallery();
-        showFloatingControls();
-
-        ScrollTrigger.refresh();
-    }
-
-    function showFloatingControls() {
-        const controls = document.querySelector('.floating-controls');
-        if (controls) {
-            setTimeout(() => controls.classList.add('visible'), 1500);
+        if (shareModal && !shareModal.hidden) {
+          closeShareModal();
+          return;
         }
-    }
-
-    // ═════════════════════════════════════════════════════════════════════════
-    //  MÜZİK KONTROLÜ — DÜZELTİLDİ (3 fallback kaynak)
-    // ═════════════════════════════════════════════════════════════════════════
-
-    function initMusicControl() {
-        const btn = document.getElementById('musicToggle');
-        const audio = document.getElementById('bgMusic');
-        if (!btn || !audio) return;
-
-        let isPlaying = false;
-        let isLoaded = false;
-
-        // Audio load events
-        audio.addEventListener('canplay', () => {
-            isLoaded = true;
-        });
-
-        audio.addEventListener('error', (e) => {
-            console.warn('Müzik yüklenemedi:', e);
-        });
-
-        // Force load
-        audio.load();
-
-        const toggle = async () => {
-            if (isPlaying) {
-                audio.pause();
-                btn.classList.remove('playing');
-                isPlaying = false;
-            } else {
-                try {
-                    audio.volume = 0.3;
-                    audio.currentTime = audio.currentTime || 0;
-                    const playPromise = audio.play();
-
-                    if (playPromise !== undefined) {
-                        await playPromise;
-                        btn.classList.add('playing');
-                        isPlaying = true;
-                    }
-                } catch (err) {
-                    console.warn('Müzik başlatılamadı:', err);
-                    // Visual feedback ki kullanıcı durumu anlasın
-                    gsap.fromTo(btn, { scale: 1 }, {
-                        scale: 1.1,
-                        duration: 0.15,
-                        yoyo: true,
-                        repeat: 3
-                    });
-                }
-            }
-        };
-
-        btn.addEventListener('click', toggle);
-        btn.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                toggle();
-            }
-        });
-    }
-
-    // ═════════════════════════════════════════════════════════════════════════
-    //  PAYLAŞ KONTROLÜ
-    // ═════════════════════════════════════════════════════════════════════════
-
-    function initShareControl() {
-        const shareBtn = document.getElementById('shareBtn');
-        const modal = document.getElementById('shareModal');
-        const closeBtn = document.getElementById('shareClose');
-        const waBtn = document.getElementById('shareWhatsapp');
-        const copyBtn = document.getElementById('shareCopy');
-        const copyLabel = document.getElementById('copyLabel');
-
-        if (!shareBtn || !modal) return;
-
-        const shareUrl = window.location.href;
-        const shareText = `[İSİM_1] & [İSİM_2]'ın nişan davetiyesini açmak için bu özel bağlantıyı kullanın:\n\n${shareUrl}\n\n[TARİH] · [MEKAN_ADI], [MEKAN_ŞEHİR]`;
-
-        if (waBtn) {
-            waBtn.href = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
-        }
-
-        const openModal = () => {
-            if (navigator.share && /mobile|android|iphone|ipad/i.test(navigator.userAgent)) {
-                navigator.share({
-                    title: '[İSİM_1] & [İSİM_2] · Nişan Davetiyesi',
-                    text: shareText,
-                    url: shareUrl
-                }).catch(() => showModal());
-            } else {
-                showModal();
-            }
-        };
-
-        const showModal = () => {
-            modal.style.display = 'flex';
-            requestAnimationFrame(() => modal.classList.add('visible'));
-        };
-
-        const closeModal = () => {
-            modal.classList.remove('visible');
-            setTimeout(() => modal.style.display = 'none', 300);
-        };
-
-        shareBtn.addEventListener('click', openModal);
-        if (closeBtn) closeBtn.addEventListener('click', closeModal);
-        modal.addEventListener('click', (e) => {
-            if (e.target === modal) closeModal();
-        });
-
-        if (copyBtn) {
-            copyBtn.addEventListener('click', async () => {
-                try {
-                    await navigator.clipboard.writeText(shareUrl);
-                    copyBtn.classList.add('copied');
-                    if (copyLabel) copyLabel.textContent = '✓ Kopyalandı!';
-                    setTimeout(() => {
-                        copyBtn.classList.remove('copied');
-                        if (copyLabel) copyLabel.textContent = 'Bağlantıyı Kopyala';
-                    }, 2000);
-                } catch (err) {
-                    const ta = document.createElement('textarea');
-                    ta.value = shareUrl;
-                    document.body.appendChild(ta);
-                    ta.select();
-                    document.execCommand('copy');
-                    document.body.removeChild(ta);
-                    copyBtn.classList.add('copied');
-                    if (copyLabel) copyLabel.textContent = '✓ Kopyalandı!';
-                    setTimeout(() => {
-                        copyBtn.classList.remove('copied');
-                        if (copyLabel) copyLabel.textContent = 'Bağlantıyı Kopyala';
-                    }, 2000);
-                }
-            });
-        }
-    }
-
-    // ═════════════════════════════════════════════════════════════════════════
-    //  TAKVİME EKLE
-    // ═════════════════════════════════════════════════════════════════════════
-
-    function initCalendarBtn() {
-        const btn = document.getElementById('addToCalendarBtn');
-        if (!btn) return;
-
-        btn.addEventListener('click', () => {
-            const ics = [
-                'BEGIN:VCALENDAR',
-                'VERSION:2.0',
-                'PRODID:-//[İSİM_1] & [İSİM_2]//Nisan//TR',
-                'CALSCALE:GREGORIAN',
-                'METHOD:PUBLISH',
-                'BEGIN:VEVENT',
-                `UID:${Date.now()}@[DAVET_KODU]`,
-                `DTSTAMP:${formatDateUTC(new Date())}`,
-                `DTSTART:${CONFIG.EVENT_DATE_ISO}`,
-                `DTEND:${CONFIG.EVENT_DATE_END_ISO}`,
-                `SUMMARY:${CONFIG.EVENT_TITLE}`,
-                `DESCRIPTION:${CONFIG.EVENT_DESCRIPTION}`,
-                `LOCATION:${CONFIG.EVENT_LOCATION}`,
-                'STATUS:CONFIRMED',
-                'BEGIN:VALARM',
-                'TRIGGER:-P1D',
-                'ACTION:DISPLAY',
-                'DESCRIPTION:Yarın [İSİM_1] & [İSİM_2]\'ın nişan töreni var!',
-                'END:VALARM',
-                'END:VEVENT',
-                'END:VCALENDAR'
-            ].join('\r\n');
-
-            const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'isim1-isim2-nisan.ics';
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-
-            const orig = btn.innerHTML;
-            btn.innerHTML = '<span>✓ Takvime Eklendi</span>';
-            setTimeout(() => btn.innerHTML = orig, 2000);
-        });
-    }
-
-    function formatDateUTC(date) {
-        return date.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-    }
-
-    // ═════════════════════════════════════════════════════════════════════════
-    //  PARALLAX
-    // ═════════════════════════════════════════════════════════════════════════
-
-    function initParallaxBackground() {
-        document.querySelectorAll('.bg-photo').forEach((photo, idx) => {
-            const speed = 0.3 + (idx * 0.1);
-            gsap.to(photo, {
-                y: () => -window.innerHeight * speed * 0.4,
-                ease: 'none',
-                scrollTrigger: {
-                    trigger: document.body,
-                    start: 'top top',
-                    end: 'bottom top',
-                    scrub: 1
-                }
-            });
-        });
-    }
-
-    // ═════════════════════════════════════════════════════════════════════════
-    //  KAZIMA — DÜZELTİLDİ (DOM tarihi + canvas üstte)
-    // ═════════════════════════════════════════════════════════════════════════
-
-    function initScratchCard() {
-        const canvas = document.getElementById('scratchCanvas');
-        const container = document.getElementById('scratchContainer');
-        const progressLabel = document.getElementById('scratchProgress');
-        if (!canvas || !container) return;
-
-        let isDrawing = false;
-        let isCompleted = false;
-        let lastCheckTime = 0;
-        let dpr = 1;
-
-        // Yeni context state için resize'da context'i yeniden oluştur
-        const setupCanvas = () => {
-            const ctx = canvas.getContext('2d');
-            dpr = window.devicePixelRatio || 1;
-            const w = container.offsetWidth;
-            const h = container.offsetHeight;
-
-            canvas.width = w * dpr;
-            canvas.height = h * dpr;
-            canvas.style.width = w + 'px';
-            canvas.style.height = h + 'px';
-
-            // ÖNEMLİ: scale'i SADECE BİR KEZ uygula
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-            // Kazıma yüzeyini çiz (altın renkli)
-            const grad = ctx.createLinearGradient(0, 0, w, h);
-            grad.addColorStop(0, '#d4b87a');
-            grad.addColorStop(0.5, '#c9a961');
-            grad.addColorStop(1, '#a08642');
-            ctx.fillStyle = grad;
-            ctx.fillRect(0, 0, w, h);
-
-            // Hafif benek dokusu
-            ctx.fillStyle = 'rgba(0,0,0,0.06)';
-            for (let i = 0; i < 80; i++) {
-                ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
-            }
-
-            // Üzerinde kazıma talimatı
-            ctx.font = "italic 22px 'Cormorant Garamond', serif";
-            ctx.fillStyle = 'rgba(255,250,240,0.92)';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText('✦ Kazıyın ✦', w / 2, h / 2 - 10);
-
-            ctx.font = "12px 'Cinzel', serif";
-            ctx.fillStyle = 'rgba(255,250,240,0.7)';
-            ctx.fillText('TARİHİ KEŞFEDİN', w / 2, h / 2 + 18);
-
-            // Kazıma için destination-out
-            ctx.globalCompositeOperation = 'destination-out';
-
-            return ctx;
-        };
-
-        let ctx = setupCanvas();
-
-        const checkScratchProgress = () => {
-            const now = Date.now();
-            if (now - lastCheckTime < 200) return;
-            lastCheckTime = now;
-
-            try {
-                const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-                let transparentPixels = 0;
-                const total = data.length / 4;
-                // Sample her 16 pixel'de bir
-                let sampleCount = 0;
-                for (let i = 3; i < data.length; i += 64) {
-                    if (data[i] < 50) transparentPixels++;
-                    sampleCount++;
-                }
-                const ratio = transparentPixels / sampleCount;
-
-                if (progressLabel) {
-                    const pct = Math.min(Math.round(ratio * 100), 100);
-                    progressLabel.textContent = pct > 5 ? `${pct}% Keşfedildi` : '';
-                }
-
-                if (!isCompleted && ratio >= CONFIG.SCRATCH_THRESHOLD) {
-                    isCompleted = true;
-                    completeScratch();
-                }
-            } catch (e) {
-                console.warn('Scratch progress check failed:', e);
-            }
-        };
-
-        const completeScratch = () => {
-            gsap.to(canvas, { opacity: 0, duration: 0.6, ease: 'power2.out' });
-
-            if (progressLabel) {
-                progressLabel.textContent = '✦ Tarih Açığa Çıktı ✦';
-                gsap.fromTo(progressLabel, { scale: 0.8, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6 });
-            }
-
-            if (window.confetti) {
-                const rect = container.getBoundingClientRect();
-                const x = (rect.left + rect.width / 2) / window.innerWidth;
-                const y = (rect.top + rect.height / 2) / window.innerHeight;
-
-                confetti({
-                    particleCount: 120,
-                    spread: 80,
-                    origin: { x, y },
-                    colors: ['#8b3a3a', '#c9818c', '#c9a961', '#a8b29c', '#fefcf8'],
-                    ticks: 250
-                });
-
-                setTimeout(() => {
-                    confetti({ particleCount: 60, angle: 60, spread: 55, origin: { x: x - 0.1, y }, colors: ['#8b3a3a', '#c9818c', '#c9a961'] });
-                    confetti({ particleCount: 60, angle: 120, spread: 55, origin: { x: x + 0.1, y }, colors: ['#a8b29c', '#fefcf8', '#d4b87a'] });
-                }, 250);
-            }
-
-            const content = container.querySelector('.scratch-content');
-            if (content) {
-                gsap.fromTo(content, { scale: 0.95 }, { scale: 1, duration: 0.8, ease: 'elastic.out(1, 0.5)' });
-            }
-        };
-
-        // Resize'da context'i yeniden setup et
-        const handleResize = () => {
-            if (isCompleted) return;
-            ctx = setupCanvas();
-        };
-        window.addEventListener('resize', handleResize);
-
-        const getPos = (e) => {
-            const r = canvas.getBoundingClientRect();
-            const t = e.touches ? e.touches[0] : e;
-            return { x: t.clientX - r.left, y: t.clientY - r.top };
-        };
-
-        const scratch = (e) => {
-            if (!isDrawing || isCompleted) return;
-            e.preventDefault();
-            const p = getPos(e);
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, 28, 0, Math.PI * 2);
-            ctx.fill();
-            checkScratchProgress();
-        };
-
-        canvas.addEventListener('mousedown', e => { isDrawing = true; scratch(e); });
-        canvas.addEventListener('mousemove', scratch);
-        canvas.addEventListener('mouseup', () => isDrawing = false);
-        canvas.addEventListener('mouseleave', () => isDrawing = false);
-        canvas.addEventListener('touchstart', e => { isDrawing = true; scratch(e); }, { passive: false });
-        canvas.addEventListener('touchmove', scratch, { passive: false });
-        canvas.addEventListener('touchend', () => isDrawing = false);
-    }
-
-    // ═════════════════════════════════════════════════════════════════════════
-    //  COUNTDOWN
-    // ═════════════════════════════════════════════════════════════════════════
-
-    function initCountdown() {
-        const target = CONFIG.EVENT_DATE;
-        const el = {
-            d: document.getElementById('cd-days'),
-            h: document.getElementById('cd-hours'),
-            m: document.getElementById('cd-mins'),
-            s: document.getElementById('cd-secs')
-        };
-        if (!el.d) return;
-
-        const update = () => {
-            const diff = target - Date.now();
-            if (diff < 0) { el.d.textContent = el.h.textContent = el.m.textContent = el.s.textContent = '00'; return; }
-            el.d.textContent = String(Math.floor(diff / 86400000)).padStart(2, '0');
-            el.h.textContent = String(Math.floor((diff % 86400000) / 3600000)).padStart(2, '0');
-            el.m.textContent = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
-            el.s.textContent = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
-        };
-        update();
-        setInterval(update, 1000);
-    }
-
-    // ═════════════════════════════════════════════════════════════════════════
-    //  GALERİ — 3D KART YIĞINI
-    // ═════════════════════════════════════════════════════════════════════════
-
-    function initGallery() {
-        const cards = document.querySelectorAll('.gallery-card');
-        if (!cards.length) return;
-
-        cards.forEach((card, idx) => {
-            card.addEventListener('click', () => {
-                // Tıklayan kart yığının önüne ve büyüt
-                cards.forEach(c => c.classList.remove('flying'));
-                card.classList.add('flying');
-
-                // 3 saniye sonra geri al
-                setTimeout(() => {
-                    card.classList.remove('flying');
-                }, 3000);
-            });
-        });
-    }
-
-    // ═════════════════════════════════════════════════════════════════════════
-    //  DAVETİYE AÇILIM
-    // ═════════════════════════════════════════════════════════════════════════
-
-    function initInvitationUnfold() {
-        const wrapper = document.getElementById('inviteWrapper');
-        if (!wrapper) return;
-
-        const tl = gsap.timeline({
-            scrollTrigger: {
-                trigger: '.invite-section',
-                start: 'center center',
-                end: '+=1400',
-                scrub: 1.2,
-                pin: true,
-                anticipatePin: 1,
-                pinSpacing: true,
-                onLeave: () => {
-                    if (window.confetti) {
-                        confetti({
-                            particleCount: 100,
-                            spread: 90,
-                            origin: { y: 0.5 },
-                            colors: ['#c9818c', '#e8b8c0', '#c9a961', '#a8b29c'],
-                            shapes: ['circle'],
-                            ticks: 200
-                        });
-                    }
-                }
-            }
-        });
-
-        tl.to('.wax-seal', { scale: 1.15, duration: 0.3, ease: 'power2.in' })
-          .to('.wax-seal', { scale: 0, opacity: 0, rotate: 25, duration: 0.4, ease: 'power3.in' }, '+=0.05');
-
-        tl.to('.bow-knot', { scale: 0, opacity: 0, duration: 0.4, ease: 'power2.in' }, '-=0.2')
-          .to('.bow-loop-left', { scaleX: 0.3, x: -30, opacity: 0, duration: 0.6, ease: 'power2.inOut' }, '<')
-          .to('.bow-loop-right', { scaleX: 0.3, x: 30, opacity: 0, duration: 0.6, ease: 'power2.inOut' }, '<')
-          .to(['.bow-tail-left', '.bow-tail-right'], { y: 30, opacity: 0, duration: 0.5, ease: 'power2.in', stagger: 0.05 }, '<+0.1')
-          .to('.ribbon-left-strip', { scaleX: 0, opacity: 0, duration: 0.7, ease: 'power2.inOut', transformOrigin: 'left center' }, '<')
-          .to('.ribbon-right-strip', { scaleX: 0, opacity: 0, duration: 0.7, ease: 'power2.inOut', transformOrigin: 'right center' }, '<');
-
-        tl.to('.flap-left', { rotateY: -165, duration: 1.5, ease: 'power3.inOut' }, 'open')
-          .to('.flap-right', { rotateY: 165, duration: 1.5, ease: 'power3.inOut' }, 'open')
-          .from('.invite-inside', { scale: 0.92, opacity: 0.4, duration: 1.3, ease: 'power2.out' }, '-=1.2');
-
-        ScrollTrigger.create({
-            trigger: '.invite-section',
-            start: 'top center',
-            onEnter: () => gsap.to('.invite-scroll-hint', { opacity: 0.6, duration: 0.5 }),
-            onLeave: () => gsap.to('.invite-scroll-hint', { opacity: 0, duration: 0.4 })
-        });
-    }
-
-    // ═════════════════════════════════════════════════════════════════════════
-    //  RSVP HOLD BUTONU
-    // ═════════════════════════════════════════════════════════════════════════
-
-    function initHoldButton() {
-        const btn = document.getElementById('holdBtn');
-        const fill = document.getElementById('progressBar');
-        const label = document.querySelector('.button-text');
-        const successMsg = document.getElementById('successMessage');
-        if (!btn) return;
-
-        let isConfirmed = false, isProcessing = false;
-        let startTime = null, rafId = null, timeoutId = null, isTouch = false;
-
-        const onStart = (e) => {
-            if (isConfirmed || isProcessing) return;
-            if (e.type === 'touchstart') isTouch = true;
-            else if (e.type === 'mousedown' && isTouch) return;
-
-            e.preventDefault();
-            startTime = Date.now();
-
-            gsap.to(btn, {
-                scale: 1.05,
-                boxShadow: '0 10px 35px rgba(139,58,58,0.5)',
-                duration: CONFIG.HOLD_DURATION / 1000,
-                ease: 'power1.in'
-            });
-
-            const tick = () => {
-                const elapsed = Date.now() - startTime;
-                const pct = Math.min(elapsed / CONFIG.HOLD_DURATION, 1);
-                fill.style.width = (pct * 100) + '%';
-                label.style.color = pct > 0.5 ? '#fefcf8' : 'var(--burgundy)';
-                if (pct < 1) rafId = requestAnimationFrame(tick);
-            };
-            rafId = requestAnimationFrame(tick);
-            timeoutId = setTimeout(onConfirm, CONFIG.HOLD_DURATION);
-        };
-
-        const onStop = () => {
-            if (isConfirmed || isProcessing) return;
-            clearTimeout(timeoutId);
-            cancelAnimationFrame(rafId);
-            gsap.to(btn, { scale: 1, boxShadow: '0 6px 18px rgba(74,26,28,0.15)', duration: 0.3 });
-            gsap.to(fill, { width: '0%', duration: 0.4 });
-            label.style.color = 'var(--burgundy)';
-        };
-
-        const onConfirm = () => {
-            if (isConfirmed) return;
-            isProcessing = true;
-            isConfirmed = true;
-            cancelAnimationFrame(rafId);
-
-            fill.style.width = '100%';
-            label.style.color = '#fefcf8';
-            label.textContent = 'Onaylandı ✦';
-            btn.style.cursor = 'default';
-
-            gsap.to(btn, {
-                scale: 1,
-                boxShadow: '0 8px 25px rgba(139,58,58,0.35)',
-                duration: 0.6,
-                ease: 'elastic.out(1, 0.5)'
-            });
-
-            if (window.confetti) {
-                confetti({
-                    particleCount: 200,
-                    spread: 120,
-                    origin: { y: 0.65 },
-                    colors: ['#8b3a3a', '#c9818c', '#c9a961', '#7a8471', '#fefcf8']
-                });
-                setTimeout(() => {
-                    confetti({ particleCount: 80, angle: 60, spread: 70, origin: { x: 0.1, y: 0.7 }, colors: ['#c9818c', '#c9a961'] });
-                    confetti({ particleCount: 80, angle: 120, spread: 70, origin: { x: 0.9, y: 0.7 }, colors: ['#8b3a3a', '#a8b29c'] });
-                }, 300);
-            }
-
-            if (successMsg) successMsg.style.display = 'block';
-        };
-
-        btn.addEventListener('mousedown', onStart);
-        btn.addEventListener('mouseup', onStop);
-        btn.addEventListener('mouseleave', onStop);
-        btn.addEventListener('touchstart', onStart, { passive: false });
-        btn.addEventListener('touchend', onStop);
-        btn.addEventListener('touchcancel', onStop);
-    }
-
+      }
+      if (!opened) return;
+      if (e.key === 'ArrowRight' && !isTypingTarget(e.target)) showScene(currentScene + 1);
+      if (e.key === 'ArrowLeft' && !isTypingTarget(e.target)) showScene(currentScene - 1);
+      if (e.key === 'Home') showScene(1);
+      if (e.key === 'End') showScene(TOTAL_SCENES);
+    });
+  }
+
+  function isTypingTarget(el) {
+    if (!el) return false;
+    var tag = el.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 16. BOOT
+   * ------------------------------------------------------------------ */
+  function boot() {
+    populateContent();
+    buildNav();
+    updateNav();
+
+    makePetals($('#gatekeeperPetals'), 22);
+    makeSparks($('#gatekeeperSparks'), 26);
+
+    bindEvents();
+    bindSwipe();
+    startCountdown();
+
+    if (volumeSlider) volumeSlider.value = String(Math.round(audio.volume * 100));
+    syncMusicUi();
+
+    // Mark the app as ready — used only for debugging.
+    document.documentElement.setAttribute('data-ready', 'true');
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+
+  // Expose a tiny debug surface so problems are diagnosable from the console.
+  window.InvitationApp = {
+    goToScene: showScene,
+    open: openInvitation,
+    config: CFG
+  };
 })();

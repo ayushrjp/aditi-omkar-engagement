@@ -1,79 +1,71 @@
-# 💍 Engagement Invitation Website — Free Template
+# Aditi & Omkar — Engagement Invitation
 
-A beautiful, animated and fully customizable digital engagement invitation website. Built with pure HTML, CSS and JavaScript — no framework needed.
+A static, seven-scene digital engagement invitation using the supplied ruby, champagne-gold and warm-ivory artwork. The visitor journey uses the approved scene images with responsive HTML controls, GSAP-powered motion when available, and CSS/JavaScript fallbacks.
 
-> 🤍 This project was originally built for my brother's engagement ceremony as a personal gift. It is completely non-commercial, free to use, and open to any kind of development or customization.
-> 
-> 🤖 AI assistance was used during the development of this project.
+## Scene sequence
 
-## ✨ Features
+1. Grand invitation — opening artwork and **Open Invitation**
+2. Ganesh welcome — approved devotional artwork
+3. Envelope reveal — approved flattened envelope artwork followed by a full-screen HTML invitation presentation
+4. Meet the families — approved gathering artwork and family message
+5. Countdown — live timer to the event
+6. Venue — Shreyash Banquets information and Google Maps directions
+7. Final invitation — approved artwork, share/copy actions, and return to the beginning
 
-- Animated flower garden entrance screen with butterflies & birds
-- Falling petals animation
-- Scroll-reveal sections
-- 3D photo gallery stack
-- Scratch card to reveal the date
-- Live countdown timer
-- Add to calendar button (.ics)
-- Venue section with Google Maps integration
-- Share via WhatsApp & copy link
-- Background music player
-- Guest photo upload via Google Forms
-- QR code table screen for event day
-- Mobile responsive design
-- Wax seal & ribbon envelope animation
-- Gold & cream elegant theme
+The four scene assets originally supplied as PNGs with `.png.png` names are preserved. Optimized WebP copies are used by the site. `assets/scenes/scene-assets.json` is the asset manifest. The venue photo directory contains no venue photographs; the site does not present illustration artwork as a real venue photo.
 
-## 🛠️ Technologies Used
+## Technology
 
-- HTML5
-- CSS3 (animations, transitions)
-- JavaScript (vanilla)
-- GSAP (ScrollTrigger animations)
-- Canvas API (scratch card)
-- Firebase Hosting (optional)
+- HTML, CSS and vanilla JavaScript; no framework or npm dependencies
+- GSAP 3.13 from jsDelivr for scene timelines, with CSS/JavaScript fallbacks
+- Google Fonts (Cormorant Garamond, Great Vibes, Montserrat and Playfair Display)
+- Responsive WebP artwork, with original supplied images retained
 
-## 🔧 How to Customize
+This is a static site; `npm run build` copies the production files into `dist/`. The build does not bundle external font or GSAP CDN resources.
 
-Open the files and replace all placeholder values:
+## Local development
 
-| Placeholder | Description |
-|---|---|
-| `[İSİM_1]` / `[İSİM_2]` | Names of the couple |
-| `[DAVET_KODU]` | URL access code |
-| `[TARİH]` | Event date |
-| `[GÜN]` / `[AY]` / `[YIL]` | Day / Month / Year |
-| `[SAAT]` | Event time |
-| `[MEKAN_ADI]` | Venue name |
-| `[MEKAN_ADRESİ]` | Venue address |
-| `[MEKAN_ŞEHİR]` | City |
-| `[ANNE_BABA_1]` / `[SOYAD_1]` | Family names (side 1) |
-| `[ANNE_BABA_2]` / `[SOYAD_2]` | Family names (side 2) |
-| `[GOOGLE_FORM_LINKI]` | Google Form link for photo uploads |
-| `[HARITA_LINKI]` | Google Maps search link |
-| `[YÖN_TARİFİ_LINKI]` | Google Maps directions link |
-
-## 📁 Replace Images
-
-Put your own images in the `/img` folder:
-- `heart.jpeg` — couple photo (shown as heart shape)
-- `left_1.jpeg`, `left_2.jpeg`, `left_3.jpeg` — gallery photos
-- `yakamoz.jpeg` — venue photo
-- `dmn.mp3` — background music
-
-## 🚀 Deploy with Firebase
+Requirements: Node.js for the asset-validation/copy build and Python 3 for the local server.
 
 ```bash
-npm install -g firebase-tools
-firebase login
-firebase init hosting
-firebase deploy
+npm run build
+npm start
 ```
 
-## 📄 License
+Then open [http://127.0.0.1:8123](http://127.0.0.1:8123). To serve the production output instead, run `python -m http.server 8123 --directory dist --bind 127.0.0.1`.
 
-Free to use, modify and distribute for personal use. No attribution required, but appreciated. ⭐
+## Project layout
 
-## 👨‍💻 Developer
+```text
+index.html                     Seven-scene page and live controls
+style.css                      Existing project stylesheet
+phase1.css                     Invitation scene layout, responsive styles and motion
+phase1.js                      Navigation, GSAP timelines, timer and sharing
+config.js                      Event configuration
+assets/scenes/                 Approved artwork, preserved originals, optimized copies
+assets/scenes/scene-assets.json Scene-to-image manifest
+scripts/build.js               Static production build and asset validation
+responsive-tests/              Browser preview harness
+```
 
-**Ahmet Tosun** — Computer Engineering, Karamanoğlu Mehmetbey University
+The venue photo directory is `assets/scenes/venue/`; supply genuine venue photos there before adding gallery slides. No photos are currently present.
+
+## Event configuration
+
+- Couple: Aditi Rajput & Omkar Shinde
+- Event: Monday, 14 December 2026 at 12:00 PM India Standard Time
+- Countdown target: `2026-12-14T12:00:00+05:30` (explicit UTC offset, independent of browser timezone)
+- Venue: Shreyash Banquets, HXJQ+PGX, Phata, near Lifeline Hospital, Wagholi, Kesnand, Pune, Maharashtra 412207
+- Directions: Google Maps directions URL is embedded in Scene 6.
+
+Update `config.js`, the live scene content in `index.html`, and the countdown target in `phase1.js` together if event information changes.
+
+## Production notes
+
+- No forced audio playback or audio asset is included.
+- The initial artwork is preloaded; scenes 4–7 load their images when entered.
+- Respect for reduced-motion preferences is built in.
+- There is no Vercel configuration or deployment step in this project yet.
+- Run `npm run build` and the manual/browser checks recorded in `FINAL_TESTING_REPORT.md` before deploying.
+
+GitHub repository: <https://github.com/ayushrjp/aditi-omkar-engagement>

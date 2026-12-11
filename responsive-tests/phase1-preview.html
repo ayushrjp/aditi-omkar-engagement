@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phase 1 scene preview harness</title>
+  <style>html,body{margin:0;width:100%;height:100%;overflow:auto}body{background:#570d1a}iframe{display:block;margin:0 auto;border:0;overflow:hidden}</style>
+</head>
+<body>
+  <iframe id="preview" src="../index.html"></iframe>
+  <script>
+    const query = new URLSearchParams(location.search);
+    const targetScene = Math.max(1, Math.min(7, Number(query.get("scene") || 1)));
+    const reveal = query.get("reveal") === "1";
+    const width = Math.max(320, Math.min(1920, Number(query.get("width") || innerWidth)));
+    const height = Math.max(480, Math.min(1200, Number(query.get("height") || innerHeight)));
+    const frame = document.getElementById("preview");
+    frame.style.width = width + "px";
+    frame.style.height = height + "px";
+    frame.addEventListener("load", () => {
+      const page = frame.contentDocument;
+      if (targetScene > 1 && page.defaultView.InvitationPhase1) {
+        page.defaultView.InvitationPhase1.goToScene(targetScene);
+      }
+      if (targetScene === 3 && reveal) {
+        setTimeout(() => page.querySelector("#phase1 #openEnvelopeAction").click(), 1150);
+      }
+    });
+  </script>
+</body>
+</html>

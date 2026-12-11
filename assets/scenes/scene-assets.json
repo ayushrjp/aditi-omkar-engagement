@@ -1,0 +1,75 @@
+{
+  "scenes": [
+    {
+      "id": 1,
+      "key": "opening",
+      "src": "assets/scenes/opening-desktop.webp",
+      "original": "assets/scenes/opening-desktop.webp.png",
+      "mime": "image/webp",
+      "width": 1086,
+      "height": 1448,
+      "fit": "contain"
+    },
+    {
+      "id": 2,
+      "key": "ganeshWelcome",
+      "src": "assets/scenes/ganesh-welcome.webp",
+      "original": "assets/scenes/ganesh-welcome.webp.png",
+      "mime": "image/webp",
+      "width": 1086,
+      "height": 1448,
+      "fit": "contain"
+    },
+    {
+      "id": 3,
+      "key": "envelopeReveal",
+      "src": "assets/scenes/envelope-reveal.webp",
+      "original": "assets/scenes/envelope-reveal.webp.png",
+      "mime": "image/webp",
+      "width": 1086,
+      "height": 1448,
+      "fit": "contain"
+    },
+    {
+      "id": 4,
+      "key": "families",
+      "src": "assets/scenes/family-gathering.webp",
+      "original": "assets/scenes/family-gathering.png.png",
+      "mime": "image/webp",
+      "width": 1199,
+      "height": 1312,
+      "fit": "contain"
+    },
+    {
+      "id": 5,
+      "key": "countdown",
+      "src": "assets/scenes/engagement-countdown.webp",
+      "original": "assets/scenes/engagement-countdown.png.png",
+      "mime": "image/webp",
+      "width": 1199,
+      "height": 1312,
+      "fit": "contain"
+    },
+    {
+      "id": 6,
+      "key": "venue",
+      "src": "assets/scenes/venue-details.webp",
+      "original": "assets/scenes/venue-details.png.png",
+      "mime": "image/webp",
+      "width": 1199,
+      "height": 1312,
+      "fit": "contain",
+      "venuePhotos": []
+    },
+    {
+      "id": 7,
+      "key": "finalInvitation",
+      "src": "assets/scenes/final-invitation.webp",
+      "original": "assets/scenes/final-invitation.png.png",
+      "mime": "image/webp",
+      "width": 1199,
+      "height": 1312,
+      "fit": "contain"
+    }
+  ]
+}
