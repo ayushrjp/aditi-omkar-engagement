@@ -17,9 +17,9 @@ window.CONFIG = {
   brideFamily: "Rajput Family",
   groomFamily: "Shinde Family",
 
-  // Engagement: Monday, 14 December 2026 at 12:00 PM IST
-  engagementDate: new Date("2026-12-14T12:00:00+05:30"),
-  engagementTime: "12:00 PM IST",
+  // Engagement: Monday, 14 December 2026 at 5:00 PM IST
+  engagementDate: new Date("2026-12-14T17:00:00+05:30"),
+  engagementTime: "5:00 PM ONWARDS",
   engagementDay: "Monday",
   engagementDateLabel: "14 December 2026",
 
@@ -35,7 +35,7 @@ window.CONFIG = {
   musicTitle: "Instrumental Serenade",
 
   // Share text
-  shareMessage: "You are warmly invited to celebrate the engagement of Aditi Rajput & Omkar Shinde on 14 December 2026 at Shreyash Banquets, Pune.",
+  shareMessage: "You are warmly invited to celebrate the engagement of Aditi Rajput & Omkar Shinde on Monday, 14 December 2026 at 5:00 PM ONWARDS IST at Shreyash Banquets, Pune.",
 
   language: "en"
 };

@@ -21,7 +21,7 @@
   var sceneTimelines = new Map();
   var revealTimeline = null;
   var countdownTimer = null;
-  var countdownTarget = Date.parse("2026-12-14T12:00:00+05:30");
+  var countdownTarget = Date.parse("2026-12-14T17:00:00+05:30");
   var countdownValues = {
     days: root.querySelector('[data-count="days"]'),
     hours: root.querySelector('[data-count="hours"]'),
@@ -344,7 +344,7 @@
 
   function inviteUrl() { return window.location.href.split("#")[0]; }
   function inviteShareText() {
-    return "Join us to celebrate the engagement of Aditi Rajput & Omkar Shinde on Monday, 14 December 2026 at Shreyash Banquets, Pune.";
+    return "Join us to celebrate the engagement of Aditi Rajput & Omkar Shinde on Monday, 14 December 2026 at 5:00 PM ONWARDS IST at Shreyash Banquets, Pune.";
   }
   function openWhatsAppShare() {
     var target = "https://wa.me/?text=" + encodeURIComponent(inviteShareText() + " " + inviteUrl());

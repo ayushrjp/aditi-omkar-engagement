@@ -53,8 +53,8 @@ The venue photo directory is `assets/scenes/venue/`; supply genuine venue photos
 ## Event configuration
 
 - Couple: Aditi Rajput & Omkar Shinde
-- Event: Monday, 14 December 2026 at 12:00 PM India Standard Time
-- Countdown target: `2026-12-14T12:00:00+05:30` (explicit UTC offset, independent of browser timezone)
+- Event: Monday, 14 December 2026 at 5:00 PM onwards, India Standard Time
+- Countdown target: `2026-12-14T17:00:00+05:30` (explicit UTC offset, independent of browser timezone)
 - Venue: Shreyash Banquets, HXJQ+PGX, Phata, near Lifeline Hospital, Wagholi, Kesnand, Pune, Maharashtra 412207
 - Directions: Google Maps directions URL is embedded in Scene 6.
 

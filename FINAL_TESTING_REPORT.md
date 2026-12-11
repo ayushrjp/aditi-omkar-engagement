@@ -2,25 +2,27 @@
 
 **Project:** Aditi Rajput & Omkar Shinde engagement invitation
 **Repository target:** <https://github.com/ayushrjp/aditi-omkar-engagement>
-**Audit date:** 11 December 2026
+**Audit date:** 11 December 2026  
+**Event time:** Monday, 14 December 2026 at 5:00 PM ONWARDS IST  
+**Countdown target:** `2026-12-14T17:00:00+05:30`
 
 ## Result
 
-The seven-scene static build completes successfully. Browser checks verified the scene flow, reveal, live countdown behavior, direction URL, final actions, and representative phone, tablet, laptop, and desktop layouts. No browser console errors were observed on the production preview.
+The seven-scene static build completes successfully. Browser checks verified the scene flow, reveal, updated live countdown behavior, direction URL, final actions, and representative phone, tablet, laptop, and desktop layouts. Old time text embedded in the supplied opening, countdown, venue, and final artwork is covered in the rendered scenes by editable HTML time labels; the original art files are preserved. No browser console errors were observed.
 
 ## Scene and interaction checks
 
 | Scene | Check | Result |
 |---|---|---|
-| 1 — Grand invitation | Approved opening artwork loads; Open Invitation advances to Scene 2 | Pass |
+| 1 — Grand invitation | Approved opening artwork loads with corrected editable time overlay; Open Invitation advances to Scene 2 | Pass |
 | 2 — Ganesh welcome | Approved artwork loads; Continue advances to Scene 3 | Pass |
-| 3 — Envelope reveal | Envelope opens to a full-viewport invitation card; copy, venue, family names, and continue action are visible without card overflow | Pass |
+| 3 — Envelope reveal | Envelope opens to a full-viewport invitation card with 5:00 PM ONWARDS; continue action works without card overflow | Pass |
 | 4 — Meet the families | Approved artwork and family names display; no artificial human-figure animation; Continue advances | Pass |
-| 5 — Countdown | Four changing time units; target parsed from `2026-12-14T12:00:00+05:30`; one timer while active, cleared on exit, restarted once on return; zero state shows “THE CELEBRATION HAS BEGUN!” | Pass |
-| 6 — Venue | Shreyash Banquets and supplied address display; Directions link matches the specified Google Maps URL; no-photos state is shown | Pass, with photo limitation |
-| 7 — Final invitation | Approved artwork and message display; Copy Invitation showed “LINK COPIED”; Share action invoked; Return to Beginning returns to Scene 1 | Pass |
+| 5 — Countdown | Four changing time units; timestamp corresponds to 5:00 PM IST (`2026-12-14T17:00:00+05:30`); seconds update; timer is cleared on exit and resumed on return; zero state shows “THE CELEBRATION HAS BEGUN!” | Pass |
+| 6 — Venue | Artwork’s embedded noon text is covered by an editable time label; event details show 5:00 PM ONWARDS IST; directions URL is correct; no-photos state is shown | Pass, with photo limitation |
+| 7 — Final invitation | Embedded noon text is covered by an editable time label; Copy Invitation showed “LINK COPIED”; sharing text contains the new event time; Return to Beginning works | Pass |
 
-Navigation through Scenes 1→7 and back to Scene 1 was exercised in the browser. The Maps destination URL was checked against the exact requested URL. The approved venue-photo folder is empty, so there are no real gallery photos or gallery transitions to test.
+Navigation through Scenes 1→7 and back to Scene 1 was exercised in the browser. The Maps destination URL was checked against the exact requested URL. Rendered scene text contains no old-time references; embedded source text is masked in Scenes 1, 5, 6, and 7. The approved venue-photo folder is empty, so there are no real gallery photos or gallery transitions to test.
 
 ## Responsive and visual checks
 

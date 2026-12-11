@@ -20,7 +20,7 @@
   var groomFirst     = CFG.groomFirstName || groomName.split(' ')[0];
   var brideFamily    = CFG.brideFamily    || 'Rajput Family';
   var groomFamily    = CFG.groomFamily    || 'Shinde Family';
-  var eventDate      = CFG.engagementDate instanceof Date ? CFG.engagementDate : new Date('2026-12-14T12:00:00+05:30');
+  var eventDate      = CFG.engagementDate instanceof Date ? CFG.engagementDate : new Date('2026-12-14T17:00:00+05:30');
   var venueName      = CFG.venueName      || 'Shreyash Banquets';
   var venueAddress   = CFG.venueAddress   || 'Pune, Maharashtra';
   var mapsUrl        = CFG.googleMapsUrl  || '#';
@@ -140,17 +140,17 @@
     // Event details
     setText($('#eventDate'), dateLabel);
     setText($('#eventDay'), dayName);
-    setText($('#eventTime'), CFG.engagementTime || '12:00 PM IST');
+    setText($('#eventTime'), CFG.engagementTime || '5:00 PM ONWARDS');
     setText($('#eventVenue'), venueName);
     setText($('#eventAddress'), venueAddress);
 
     // Scratch reveal
     setText($('#revealDay'), pad(dayNum));
     setText($('#revealMonth'), month + ' ' + year);
-    setText($('#revealTime'), CFG.engagementTime || '12:00 PM IST');
+    setText($('#revealTime'), CFG.engagementTime || '5:00 PM ONWARDS');
 
     // Countdown caption
-    setText(countdownStatus, dayName + ', ' + dateLabel + ' \u00B7 ' + (CFG.engagementTime || '12:00 PM IST'));
+    setText(countdownStatus, dayName + ', ' + dateLabel + ' \u00B7 ' + (CFG.engagementTime || '5:00 PM ONWARDS'));
 
     // Maps
     if (mapsLink) {
